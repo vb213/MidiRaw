@@ -45,14 +45,14 @@ def wav_to_cqt_spectrogram(
 
 
 def generate_spectrograms(domain="power"):
-    for filename in tqdm(os.listdir("python-tests/samples")):
+    for filename in tqdm(os.listdir("python-tests/samples/onlybass")):
         if filename.endswith(".wav"):
-            filepath = os.path.join("python-tests/samples", filename)
+            filepath = os.path.join("python-tests/samples/onlybass", filename)
             spec = wav_to_cqt_spectrogram(filepath, domain=domain)
             savename = os.path.splitext(filename)[0] + ".txt"
             if len(filename) == 6:
                 savename = "singlenotes/" + savename
-            np.savetxt(os.path.join(f"python-tests/spectrograms/{domain}", savename), spec)
+            np.savetxt(os.path.join(f"python-tests/spectrograms/onlybass/", savename), spec)
 
 if __name__ == "__main__":
     generate_spectrograms()

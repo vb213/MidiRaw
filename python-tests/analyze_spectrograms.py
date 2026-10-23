@@ -20,7 +20,7 @@ def filter_spec(spec, index, pattern):
 
     return 
 def get_mean_characteristics(spectrogram, index, pattern):
-    mean_spec = np.mean(spectrogram[20:-300], axis=0)
+    mean_spec = np.mean(spectrogram[:-20], axis=0)
 
     return filter_spec(mean_spec, index, pattern)
 
@@ -63,10 +63,6 @@ def create_H_matrix(pattern, save_path, single_notes_path):
         H[:j-1, j] = 0
 
 
-    H_n = np.zeros((H.shape[0], H.shape[1] + 1))
-    H_n[:, :-1] = H
-    H = H_n
-    H[12:80, -1] = 1
     np.savetxt(save_path, H, fmt="%.6f")
 
 

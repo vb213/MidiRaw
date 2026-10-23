@@ -4,7 +4,7 @@ import os
 from utils import index_to_notename, notename_to_index
 from viz import plot_spectrogram_comparison4, plot_spectrogram_comparison
 
-def get_default_matrices(H_path="python-tests/pythonlogs/logH.txt"):
+def get_default_matrices(H_path):
     H = np.loadtxt(H_path)
 
     # write H into csv file with one decimal point
@@ -18,13 +18,8 @@ def get_default_matrices(H_path="python-tests/pythonlogs/logH.txt"):
     return H, F, P, Q, R
 
 #H = create_matrix(spectrum.shape[1])
-def benchmark_singlenotes(singlenotes_path="python-tests/spectrograms/power/singlenotes"):
-    H, F, P, Q, R = get_default_matrices()
-
-    # Q, R = estimate_R_Q(spectrum, N=10, per_bin=True, eps=1e-12)
-    Q = I(H.shape[0])
-    # measurement noise
-    R = I(H.shape[0])  # np.full((spectrum.shape[1], spectrum.shape[1]), 100)
+def benchmark_singlenotes(singlenotes_path="python-tests/spectrograms/power/singlenotes", H_path="python-tests/pythonlogs/logH.txt"):
+    H, F, P, Q, R = get_default_matrices(H_path)
 
     correct = 0
     for filename in os.listdir(singlenotes_path):
@@ -42,8 +37,8 @@ def benchmark_singlenotes(singlenotes_path="python-tests/spectrograms/power/sing
     print(f"Accuracy: {correct}/{len(os.listdir(singlenotes_path))} = {correct/len(os.listdir(singlenotes_path))*100:.2f}%")
 
 
-def viz_spectrum(spectrum_path, post_processing=lambda x: x):
-    H, F, P, Q, R = get_default_matrices()
+def viz_spectrum(spectrum_path, post_processing=lambda x: x, H_path="python-tests/pythonlogs/logH_power.txt"):
+    H, F, P, Q, R = get_default_matrices(H_path=H_path)
 
 
     spectrum = np.loadtxt(spectrum_path)
@@ -53,7 +48,7 @@ def viz_spectrum(spectrum_path, post_processing=lambda x: x):
 
     plot_spectrogram_comparison4(spectrum, x_est_all, innseq, corrseq, titles=("Original Spectrum", "Reconstructed Spectrum", "Innovation", "Correction"), shared_color_scale=False, log_amplitude=False)
 
-def filter_spectrum(path, H_path="python-tests/pythonlogs/logH.txt"):
+def filter_spectrum(path, H_path="python-tests/pythonlogs/logH_power.txt"):
     H, F, P, Q, R = get_default_matrices(H_path=H_path)
 
     spectrum = np.loadtxt(path)
@@ -71,9 +66,21 @@ def post(spectrum, threshold=0.1):
     
 
 if __name__ == "__main__":
-    benchmark_singlenotes()
+    benchmark_singlenotes(H_path="python-tests/pythonlogs/logH_power.txt")
     #exit()
 
+"""
+Incorrect estimation for a4: estimated a3
+Incorrect estimation for h4: estimated h3
+Incorrect estimation for d5: estimated d4
+Incorrect estimation for e5: estimated e4
+Incorrect estimation for f4: estimated f3
+Incorrect estimation for g4: estimated g3
+
+
+Incorrect estimation for c5: estimated h3
+Incorrect estimation for f5: estimated e4
+"""
 
 
 """
@@ -90,6 +97,6 @@ if __name__ == "__main__":
 spec_mag = np.loadtxt("python-tests/spectrograms/magnitude/singlenotes/h4.txt")
 spec_pow = np.loadtxt("python-tests/spectrograms/power/singlenotes/h4.txt")
 
-plot_spectrogram_comparison(spectrum1=spec_mag, spectrum2=spec_pow)
-
+#plot_spectrogram_comparison(spectrum1=spec_mag, spectrum2=spec_pow)
+viz_spectrum(spectrum_path="python-tests/spectrograms/power/singlenotes/f4.txt")
 # todo: model decay in F dependent on frequency bin, so that higher frequencies decay faster than lower frequencies

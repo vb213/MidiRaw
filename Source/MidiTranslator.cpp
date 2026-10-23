@@ -133,20 +133,18 @@ void MidiTranslator::processSpectrum(const float *spectrum, int numBins)
     const int lowNote = minNote.load();
     const int highNote = maxNote.load();
     debugPrint(std::to_string(minNote) + " - " + std::to_string(maxNote));
-    int baseActiveCount = 0;
-    int harmActiveCount = 0;
 
     // Map every bin that exceeds the threshold to a MIDI note, keeping the
     // strongest magnitude per note (used as velocity).
-    for (int i = 0; i < numBins; ++i)
+    for (int i = numBins - 1; i > 0; --i)
     {
-        const float mag = spectrum[i];
-
-        if (mag < currentThresholdHarmonic)
-            continue;
+        const float mag = spectrum[i] * spectrum[i] * 10;
+        const float mag_low = spectrum[i + 1] * spectrum[i + 1] * 10;
+        const float mag_high = spectrum[i - 1] * spectrum[i - 1] * 10;
 
         const float freq = binFrequencies[static_cast<size_t>(i)];
-        const int note = juce::roundToInt(69.0f + 12.0f * std::log2(freq / 440.0f));
+        int note = juce::roundToInt(69.0f + 12.0f * std::log2(freq / 440.0f));
+        note = note - 12;
 
         if (note < lowNote || note > highNote)
             continue;
@@ -154,22 +152,13 @@ void MidiTranslator::processSpectrum(const float *spectrum, int numBins)
         auto &peak = framePeak[static_cast<size_t>(note)];
         if (mag > peak)
             peak = mag;
-
-        if (mag < currentThresholdBaseNote)
+        if (currentThresholdBaseNote <= mag && currentThresholdHarmonic <= mag_low && currentThresholdHarmonic <= mag_high)
         {
-            frameActiveHarmonic[static_cast<size_t>(note)] = true;
-            harmActiveCount++;
-        }
-        else
-        {
-            baseActiveCount++;
+            debugPrint(std::to_string(mag) + ", " + std::to_string(spectrum[i - 1]) + ", " + std::to_string(spectrum[i - 1]) + " - " + std::to_string(currentThresholdBaseNote));
             frameActiveBaseNote[static_cast<size_t>(note)] = true;
+            break;
         }
     }
-    if (harmActiveCount > 0)
-        debugPrint("Len base: " + std::to_string(baseActiveCount) + " --- Len harmonics " + std::to_string(harmActiveCount));
-    // do pitch detection with overtone algorithm
-    frameActiveBaseNote = applyPitchDetectionFilter(frameActiveBaseNote, frameActiveHarmonic);
 
     // Log the per-frame artifacts (post-filter base notes, harmonics and the raw
     // spectrum). Handed to a dedicated logging thread via an internal queue, so
