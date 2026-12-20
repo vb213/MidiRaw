@@ -362,7 +362,7 @@ def plot1dtimeseries(time_series, save_path):
     plt.close(fig)
     
 if __name__ == "__main__":
-    spectrum = np.loadtxt("python-tests/spectrograms/singlenotes/d4.txt")
+    spectrum = np.loadtxt("python-tests/spectrograms/onlybass/aseite.txt")
     plot_spectrogram_comparison(spectrum, spectrum, titles=("Original Spectrum", "Reconstructed Spectrum"), cmap="viridis")
 
 
