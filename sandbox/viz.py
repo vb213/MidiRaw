@@ -183,7 +183,8 @@ def plot_spectrogram_comparison(
     cmap: str = "viridis",
     log_amplitude: bool = False,
     shared_color_scale: bool = False,
-    vert=False
+    vert=False,
+    savepath=None
 ):
     """
     Display two audio spectrograms side-by-side for visual comparison.
@@ -342,7 +343,11 @@ def plot_spectrogram_comparison(
     #fig.suptitle("Audio Spectrum Comparison. Unten ist tief. Index 0 ist tief", fontsize=14)
 
     plt.tight_layout()
-    plt.show()
+    if savepath is None:
+        plt.show()
+    else:
+        plt.savefig(savepath)
+        
 
 
 

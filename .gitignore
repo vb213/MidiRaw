@@ -27,6 +27,7 @@ Testing
 
 # IDE config
 .idea
+*.png
 
 # clion cmake builds
 cmake-build-debug
