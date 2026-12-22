@@ -60,13 +60,13 @@ def benchmark_folder(folder):
     return avg_accuracy > 0.99
 
 if __name__ == "__main__":
-    """single_notes_passed = benchmark_folder("singlenotes")
+    single_notes_passed = benchmark_folder("singlenotes")
     chords_passed = benchmark_folder("chords")
 
     if single_notes_passed and chords_passed:
         print("passed. you can stop.")
     else:
         print("FAILED. continue experimenting")
-"""
+
 
 
