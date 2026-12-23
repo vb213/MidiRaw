@@ -10,7 +10,8 @@ def plot_spectrogram_comparison_overlay(
     cmap: str = "viridis",
     log_amplitude: bool = False,
     shared_color_scale: bool = False,
-    alpha=0.25
+    alpha=0.25,
+    savepath=None
 ):
     """
     Overlay two audio spectrograms for visual comparison.
@@ -173,7 +174,10 @@ def plot_spectrogram_comparison_overlay(
             except AttributeError:
                 pass
     plt.tight_layout()
-    plt.show()
+    if savepath is None:
+        plt.show()
+    else:
+        plt.savefig(savepath)
 def plot_spectrogram_comparison(
     spectrum1: np.ndarray,
     spectrum2: np.ndarray,

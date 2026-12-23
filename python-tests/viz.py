@@ -1,7 +1,183 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+def plot_spectrogram_comparison_overlay(
+    spectrum1: np.ndarray,
+    spectrum2: np.ndarray,
+    frequencies: np.ndarray | tuple[np.ndarray, np.ndarray] | None = None,
+    times: np.ndarray | tuple[np.ndarray, np.ndarray] | None = None,
+    titles: tuple[str, str] = ("Spectrum 1", "Spectrum 2"),
+    cmap: str = "viridis",
+    log_amplitude: bool = False,
+    shared_color_scale: bool = False,
+    alpha=0.25,
+    savepath=None
+):
+    """
+    Overlay two audio spectrograms for visual comparison.
 
+    The first spectrogram is plotted in the selected colormap.
+    The second spectrogram is overlaid using a red color scale
+    with 50% transparency.
+
+    Parameters
+    ----------
+    spectrum1, spectrum2 : np.ndarray
+        2D arrays of shape (T, k), where rows are time points and
+        columns are frequency bins.
+
+    frequencies : np.ndarray or tuple of two np.ndarray, optional
+        Frequency values. Either a single array of shape (k,),
+        used for both spectra, or a tuple (frequencies1, frequencies2).
+
+    times : np.ndarray or tuple of two np.ndarray, optional
+        Time values. Either a single array of shape (T,),
+        used for both spectra, or a tuple (times1, times2).
+
+    titles : tuple[str, str]
+        Titles for the two spectrograms.
+
+    cmap : str
+        Matplotlib colormap for the first spectrogram.
+
+    log_amplitude : bool
+        If True, display amplitude in dB using 10*log10(amplitude).
+
+    shared_color_scale : bool
+        If True, both spectrograms use the same numerical color limits.
+
+    vert : bool
+        Retained for compatibility; does not affect the overlay layout.
+    """
+
+    spectrum1 = np.asarray(spectrum1)
+    spectrum2 = np.asarray(spectrum2)
+
+    if spectrum1.ndim != 2 or spectrum2.ndim != 2:
+        raise ValueError(
+            f"Both spectra must be 2D with shape (T, k), got "
+            f"{spectrum1.shape} and {spectrum2.shape}."
+        )
+
+    T1, k1 = spectrum1.shape
+    T2, k2 = spectrum2.shape
+
+    def _resolve_axis(values, expected_lengths, name):
+        """Return a pair of arrays (or None, None) validated against the spectra."""
+        if values is None:
+            return None, None
+
+        if isinstance(values, tuple):
+            if len(values) != 2:
+                raise ValueError(
+                    f"{name} tuple must contain exactly two arrays."
+                )
+            pair = tuple(np.asarray(v) for v in values)
+        else:
+            single = np.asarray(values)
+            if expected_lengths[0] != expected_lengths[1]:
+                raise ValueError(
+                    f"The spectra have different lengths along the {name} axis "
+                    f"({expected_lengths[0]} and {expected_lengths[1]}), so "
+                    f"{name} must be a tuple of two arrays."
+                )
+            pair = (single, single)
+
+        for i, (arr, n) in enumerate(zip(pair, expected_lengths), start=1):
+            if arr.shape != (n,):
+                raise ValueError(
+                    f"{name}[{i - 1}] must have shape ({n},), got {arr.shape}."
+                )
+
+        return pair
+
+    frequencies1, frequencies2 = _resolve_axis(
+        frequencies, (k1, k2), "frequencies"
+    )
+    times1, times2 = _resolve_axis(
+        times, (T1, T2), "times"
+    )
+
+    # Convert to floating point
+    data1 = spectrum1.astype(float)
+    data2 = spectrum2.astype(float)
+
+    # Optionally convert amplitudes to dB
+    if log_amplitude:
+        eps = np.finfo(float).eps
+        data1 = 10 * np.log10(np.maximum(data1, eps))
+        data2 = 10 * np.log10(np.maximum(data2, eps))
+
+    # Color scales
+    vmin1, vmax1 = data1.min(), data1.max()
+    vmin2, vmax2 = data2.min(), data2.max()
+
+    if shared_color_scale:
+        global_min = min(vmin1, vmin2)
+        global_max = max(vmax1, vmax2)
+
+        vmin1 = vmin2 = global_min
+        vmax1 = vmax2 = global_max
+
+    # Axis extents
+    def _extent(t, f, T, k):
+        x_min, x_max = (t[0], t[-1]) if t is not None else (0, T - 1)
+        y_min, y_max = (f[0], f[-1]) if f is not None else (0, k - 1)
+
+        return [x_min, x_max, y_min, y_max]
+
+    extent1 = _extent(times1, frequencies1, T1, k1)
+    extent2 = _extent(times2, frequencies2, T2, k2)
+
+    # Create a single plot
+    fig, ax = plt.subplots(figsize=(16, 6))
+
+    # First spectrogram (background)
+    ax.imshow(
+        data1.T,
+        aspect="auto",
+        origin="lower",
+        extent=extent1,
+        cmap=cmap,
+        vmin=vmin1,
+        vmax=vmax1,
+        interpolation="nearest",
+    )
+
+    # Second spectrogram (red overlay)
+    ax.imshow(
+        data2.T,
+        aspect="auto",
+        origin="lower",
+        extent=extent2,
+        cmap="Reds",
+        vmin=vmin2,
+        vmax=vmax2,
+        alpha=alpha,
+        interpolation="nearest",
+    )
+
+    # Labels and title
+    ax.set_title(f"{titles[0]} + {titles[1]}")
+    ax.set_xlabel("Time")
+    ax.set_ylabel("Frequency")
+    # Maximize the window
+    manager = plt.get_current_fig_manager()
+    try:
+        manager.window.showMaximized()  # Qt backends
+    except AttributeError:
+        try:
+            manager.frame.Maximize(True)  # wx backend
+        except AttributeError:
+            try:
+                manager.window.state("zoomed")  # Tkinter backend
+            except AttributeError:
+                pass
+    plt.tight_layout()
+    if savepath is None:
+        plt.show()
+    else:
+        plt.savefig(savepath)
 def plot_spectrogram_comparison(
     spectrum1: np.ndarray,
     spectrum2: np.ndarray,
@@ -11,6 +187,8 @@ def plot_spectrogram_comparison(
     cmap: str = "viridis",
     log_amplitude: bool = False,
     shared_color_scale: bool = False,
+    vert=False,
+    savepath=None
 ):
     """
     Display two audio spectrograms side-by-side for visual comparison.
@@ -118,12 +296,21 @@ def plot_spectrogram_comparison(
     share_y = extent1[2:] == extent2[2:]
 
     # Create side-by-side plots
-    fig, axes = plt.subplots(
-        1,
-        2,
-        figsize=(16, 6),
-        sharey=share_y,
-    )
+    if vert:
+        fig, axes = plt.subplots(
+                2,
+                1,
+                figsize=(16, 6),
+                sharey=share_y,
+                sharex=True
+            )
+    else:
+        fig, axes = plt.subplots(
+            1,
+            2,
+            figsize=(16, 6),
+            sharey=share_y,
+        )
 
     axes[0].imshow(
         data1.T,
@@ -157,10 +344,14 @@ def plot_spectrogram_comparison(
     if not share_y:
         axes[1].set_ylabel("Frequency")
 
-    fig.suptitle("Audio Spectrum Comparison. Unten ist tief. Index 0 ist tief", fontsize=14)
+    #fig.suptitle("Audio Spectrum Comparison. Unten ist tief. Index 0 ist tief", fontsize=14)
 
     plt.tight_layout()
-    plt.show()
+    if savepath is None:
+        plt.show()
+    else:
+        plt.savefig(savepath)
+        
 
 
 
@@ -360,9 +551,10 @@ def plot1dtimeseries(time_series, save_path):
     fig.tight_layout()
     fig.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
-    
+
+
 if __name__ == "__main__":
-    spectrum = np.loadtxt("python-tests/spectrograms/onlybass/aseite.txt")
+    spectrum = np.loadtxt("spectrograms/am_all.txt")
     plot_spectrogram_comparison(spectrum, spectrum, titles=("Original Spectrum", "Reconstructed Spectrum"), cmap="viridis")
 
 

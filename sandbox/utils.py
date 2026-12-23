@@ -1,6 +1,9 @@
 import numpy as np
 import scipy.optimize as opt
 from viz import plot_spectrogram_comparison
+
+
+
 def load_data(path):
     basenotes = []
     harmonics = []

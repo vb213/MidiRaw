@@ -14,7 +14,9 @@ SR = 22050
 HOP = 512
 N_BINS = 306  # A0 up to about 10 kHz
 INPUT_DIR = "samples/filter"
-OUTPUT_DIR = "spectrograms36/"
+OUTPUT_DIR = "spectrograms/spectrograms36/"
+
+
 
 
 def make_kernels(sr=SR):
@@ -27,19 +29,28 @@ def make_kernels(sr=SR):
         window = np.hanning(length)
         phase = np.exp(-2j * np.pi * f * np.arange(length) / sr)
         # A sine of amplitude A gives a peak of about A
-        kernels.append((2 * window / window.sum() * phase).astype(np.complex64))
+        kernel = 2 * window / window.sum() * phase
+        # Two real arrays, so no complex BLAS routine is needed
+        kernels.append((kernel.real.copy(), kernel.imag.copy()))
     return kernels
 
 
 def causal_cqt(y, kernels, hop=HOP):
     """Return [T, N_BINS] magnitudes; frame t ends at sample (t + 1) * hop."""
-    longest = len(kernels[0])
-    padded = np.concatenate([np.zeros(longest), y]).astype(np.float32)
+    longest = len(kernels[0][0])
+    padded = np.concatenate([np.zeros(longest), y]).astype(np.float64)
+    if not np.isfinite(padded).all():
+        raise ValueError("audio contains NaN or infinite samples")
     out = np.zeros((len(y) // hop, len(kernels)), np.float32)
     for t in range(len(out)):
         end = longest + (t + 1) * hop
-        for k, kernel in enumerate(kernels):
-            out[t, k] = abs(np.dot(kernel, padded[end - len(kernel):end]))
+        for k, (real, imag) in enumerate(kernels):
+            segment = padded[end - len(real):end]
+            out[t, k] = np.hypot(np.einsum("i,i->", real, segment),
+                                 np.einsum("i,i->", imag, segment))
+    bad = np.flatnonzero(~np.isfinite(out).all(axis=0))
+    if bad.size:
+        raise FloatingPointError(f"non-finite values in bins {bad.tolist()}")
     return out
 
 

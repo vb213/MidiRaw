@@ -6,7 +6,7 @@ bin 0 is FMIN. Set the constants below to match your CQT.
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-BINS_PER_OCTAVE = 12
+BINS_PER_OCTAVE = 36
 FMIN = 27.5  # Hz (A0)
 
 
@@ -123,6 +123,20 @@ class OnlineNoteRecognizer:
             lo, hi = max(centre - 1, 0), min(centre + 2, self.n_bins)
             mask[lo + np.argmax(x[lo:hi])] = 1
         return mask
+    def predict_sequence(self, spectrum):
+        s = np.asarray(spectrum, dtype=float)
+        output = np.zeros(s.shape, np.uint8)
+        for t, frame in enumerate(s):
+            output[t] = self.step(frame)
+        return to_semitones(output)
+
+def to_semitones(mask36: np.ndarray) -> np.ndarray:
+    """[T, N] mask at 36 bins/octave (bin 0 = A0) -> [T, notes] at 12."""
+    n_notes = (mask36.shape[1] + 1) // 3
+    padded = np.pad(mask36, ((0, 0), (1, 2)))[:, :3 * n_notes]
+    return padded.reshape(len(mask36), n_notes, 3).max(axis=2)
+
+
 
 
 def filter(spectrum_sequence: np.ndarray = None) -> np.ndarray:
@@ -135,11 +149,33 @@ def filter(spectrum_sequence: np.ndarray = None) -> np.ndarray:
     s = np.asarray(spectrum_sequence, dtype=float)
     if s.ndim != 2:
         raise ValueError("spectrum_sequence must have shape [T, N]")
-    if not np.all(np.isfinite(s)) or np.any(s < 0):
-        raise ValueError("expected finite, non-negative linear magnitudes")
+    if not np.all(np.isfinite(s)):
+        raise ValueError("expected finite linear magnitudes")
+    if np.any(s < 0):
+        raise ValueError("non-negative linear magnitudes")
 
-    recognizer = OnlineNoteRecognizer(s.shape[1])
+    recognizer = OnlineNoteRecognizer(
+        s.shape[1],
+        n_harmonics=38,
+        peak_width=1.4158177933550282, 
+        iterations=15, 
+        sparsity=0.0030857057498917444,       
+        floor_weight=1.192900747921271, 
+        on_threshold= 0.3245936916085245, 
+        off_threshold=0.11979312480912305,
+        on_frames=1, 
+        off_frames=10, 
+        gate=0.07602951345367548, 
+        prominence=2.751003267026072, 
+        beta=1.0975692110843736e-05,
+        min_fundamental=0.3939424061372696,
+        rolloffs=[
+            0.09424271042900874,
+            0.26747630716985155,
+            0.5007296619902324
+        ]
+        )
     output = np.zeros(s.shape, np.uint8)
     for t, frame in enumerate(s):
         output[t] = recognizer.step(frame)
-    return output
+    return to_semitones(output)

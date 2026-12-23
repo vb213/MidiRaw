@@ -18,7 +18,7 @@ def get_default_matrices(H_path):
     return H, F, P, Q, R
 
 #H = create_matrix(spectrum.shape[1])
-def benchmark_singlenotes(singlenotes_path="python-tests/spectrograms/power/singlenotes", H_path="python-tests/pythonlogs/logH.txt"):
+def benchmark_singlenotes(singlenotes_path="spectrograms/power/singlenotes", H_path="pythonlogs/logH_power.txt"):
     H, F, P, Q, R = get_default_matrices(H_path)
 
     correct = 0
@@ -37,7 +37,7 @@ def benchmark_singlenotes(singlenotes_path="python-tests/spectrograms/power/sing
     print(f"Accuracy: {correct}/{len(os.listdir(singlenotes_path))} = {correct/len(os.listdir(singlenotes_path))*100:.2f}%")
 
 
-def viz_spectrum(spectrum_path, post_processing=lambda x: x, H_path="python-tests/pythonlogs/logH_power.txt"):
+def viz_spectrum(spectrum_path, post_processing=lambda x: x, H_path="pythonlogs/logH_power.txt"):
     H, F, P, Q, R = get_default_matrices(H_path=H_path)
 
 
@@ -48,7 +48,14 @@ def viz_spectrum(spectrum_path, post_processing=lambda x: x, H_path="python-test
 
     plot_spectrogram_comparison4(spectrum, x_est_all, innseq, corrseq, titles=("Original Spectrum", "Reconstructed Spectrum", "Innovation", "Correction"), shared_color_scale=False, log_amplitude=False)
 
-def filter_spectrum(path, H_path="python-tests/pythonlogs/logH_power.txt"):
+def filter_spectrum_raw(spectrum):
+    H_path="pythonlogs/logH.txt"
+    H, F, P, Q, R = get_default_matrices(H_path=H_path)
+
+    x_est_all, innseq, corrseq = filter(spectrum, H, P, R, F, Q)
+    return x_est_all
+
+def filter_spectrum(path, H_path="pythonlogs/logH_power.txt"):
     H, F, P, Q, R = get_default_matrices(H_path=H_path)
 
     spectrum = np.loadtxt(path)
@@ -66,37 +73,37 @@ def post(spectrum, threshold=0.1):
     
 
 if __name__ == "__main__":
-    benchmark_singlenotes(H_path="python-tests/pythonlogs/logH_power.txt")
+    benchmark_singlenotes(H_path="pythonlogs/logH_power.txt")
     #exit()
 
-"""
-Incorrect estimation for a4: estimated a3
-Incorrect estimation for h4: estimated h3
-Incorrect estimation for d5: estimated d4
-Incorrect estimation for e5: estimated e4
-Incorrect estimation for f4: estimated f3
-Incorrect estimation for g4: estimated g3
+    """
+    Incorrect estimation for a4: estimated a3
+    Incorrect estimation for h4: estimated h3
+    Incorrect estimation for d5: estimated d4
+    Incorrect estimation for e5: estimated e4
+    Incorrect estimation for f4: estimated f3
+    Incorrect estimation for g4: estimated g3
 
 
-Incorrect estimation for c5: estimated h3
-Incorrect estimation for f5: estimated e4
-"""
+    Incorrect estimation for c5: estimated h3
+    Incorrect estimation for f5: estimated e4
+    """
 
 
-"""
+    """
     expected = ["c3", "g3", "c4", "e4", "g4", "c5"]
     for e in expected:
         print(notename_to_index(e))
-    filtered_spec_extra, spec_extra = filter_spectrum("python-tests/spectrograms/C_high_strum.txt", H_path="python-tests/pythonlogs/logH_extra.txt")#, post_processing=lambda x: post(x, threshold=0.7))
-    filtered_spec, spec = filter_spectrum("python-tests/spectrograms/C_high_strum.txt", H_path="python-tests/pythonlogs/logH.txt")
+    filtered_spec_extra, spec_extra = filter_spectrum("spectrograms/C_high_strum.txt", H_path="pythonlogs/logH_extra.txt")#, post_processing=lambda x: post(x, threshold=0.7))
+    filtered_spec, spec = filter_spectrum("spectrograms/C_high_strum.txt", H_path="pythonlogs/logH.txt")
     plot_spectrogram_comparison4(spec_extra, filtered_spec_extra, spec, filtered_spec, titles=("spec", "filtered spec", "spec extra", "filtered spec extra"))
 
     """
 
-#viz_spectrum("python-tests/spectrograms/power/singlenotes/h4.txt")    
-spec_mag = np.loadtxt("python-tests/spectrograms/magnitude/singlenotes/h4.txt")
-spec_pow = np.loadtxt("python-tests/spectrograms/power/singlenotes/h4.txt")
+    #viz_spectrum("spectrograms/power/singlenotes/h4.txt")    
+    spec_mag = np.loadtxt("spectrograms/magnitude/singlenotes/h4.txt")
+    spec_pow = np.loadtxt("spectrograms/power/singlenotes/h4.txt")
 
-#plot_spectrogram_comparison(spectrum1=spec_mag, spectrum2=spec_pow)
-viz_spectrum(spectrum_path="python-tests/spectrograms/power/singlenotes/f4.txt")
-# todo: model decay in F dependent on frequency bin, so that higher frequencies decay faster than lower frequencies
+    #plot_spectrogram_comparison(spectrum1=spec_mag, spectrum2=spec_pow)
+    viz_spectrum(spectrum_path="spectrograms/power/singlenotes/f4.txt")
+    # todo: model decay in F dependent on frequency bin, so that higher frequencies decay faster than lower frequencies
