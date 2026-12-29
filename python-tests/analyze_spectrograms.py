@@ -70,24 +70,16 @@ def create_H_matrix(pattern, save_path, single_notes_path, extended=True):
     np.savetxt(save_path, H, fmt="%.6f")
 
 
-def create_binary_H_matrix(pattern, neg_pattern, save_path, bins=84):
+def create_binary_H_matrix(pattern, save_path, bins=84):
     H = np.zeros((bins, bins))
 
     for i in range(H.shape[1]):
         for p in pattern:
-            lb = max(i+p-1, 0)
-            ub = min(i+p+2, H.shape[1])
-            if lb > ub:
+            if i + p >= bins:
                 continue
-            print(lb, ub, ub-lb)
-            H[lb:ub, i] = np.ones((ub-lb))
-        for p in neg_pattern:
-            lb = max(i+p-1, 0)
-            ub = min(i+p+2, H.shape[1])
-            if lb > ub:
-                continue
-            print(lb, ub, ub-lb)
-            H[lb:ub, i] = -np.ones((ub-lb))
+            H[i+p, i] = 1
+
+        
     np.savetxt(save_path, H, fmt="%d")
 
 def create_all_tones_H_matrix(save_path, bins=84):
@@ -125,6 +117,7 @@ def estimate_decay():
     np.savetxt("pythonlogs/logF.txt", F, fmt="%.6f")
 
 
-#create_binary_H_matrix(pattern=pattern, neg_pattern=[12], save_path="pythonlogs/logH_binary.txt")
-create_H_matrix(pattern=pattern, save_path="pythonlogs/logH_power_simple.txt", single_notes_path="spectrograms/power/singlenotes", extended=False)
+create_binary_H_matrix(pattern=pattern[:5], save_path="pythonlogs/logH_binary5.txt")
+
+#create_H_matrix(pattern=pattern, save_path="pythonlogs/logH_power_simple.txt", single_notes_path="spectrograms/power/singlenotes", extended=False)
 #create_all_tones_H_matrix("pythonlogs/H_all_tones.txt")

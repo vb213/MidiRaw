@@ -3,9 +3,25 @@ from utils import index_to_notename, load_data
 from viz import plot_spectrogram_comparison, plot_spectrogram_comparison4
 import log
 import os
-
-def is_new_note(spectrum_current, spectrum_prev):
+THRESH = 0.05
+MIN_LAST_SWITCH = 5
+last_switch = MIN_LAST_SWITCH + 1
+def is_new_note(spectrum_current:np.ndarray, spectrum_prev: np.ndarray):
+    global last_switch
+    
+    if last_switch < MIN_LAST_SWITCH: 
+        last_switch += 1
+        return False
     delta = spectrum_current - spectrum_prev
+
+    delta_avg = delta.mean()
+
+    if delta_avg > THRESH:
+        last_switch = 0
+        return True
+    else:
+        last_switch += 1
+        return False
     
 def expand_spectrum(spectrum, expandwidth=12):
     spectrum_expanded = np.zeros((spectrum.shape[0], spectrum.shape[1] + expandwidth))
@@ -63,7 +79,9 @@ def prediction(F, x_est, P, Q, logfile=None):
 
     return x_pred, P_pred
 
-
+def init_values(H, spectrum):
+    # x_pred, z
+    return np.zeros((H.shape[1])), spectrum[0]
 
 def filter(spectrum, H, P, R, F, Q, threshold_pre = 0.0, threshold_post = 0.0, logfile=None):
     log.clear_logfile(logfile)
@@ -73,7 +91,7 @@ def filter(spectrum, H, P, R, F, Q, threshold_pre = 0.0, threshold_post = 0.0, l
     # init
     x_pred = np.zeros((H.shape[1]))
     z = spectrum[0]
-    K, x_est, P, _, _ = correction(H, P, R, x_pred, z, logfile=logfile)
+    K, x_est, P_pred, _, _ = correction(H, P, R, x_pred, z, logfile=logfile)
 
     x_est_all = np.zeros((spectrum.shape[0], H.shape[1]))
 
@@ -84,7 +102,12 @@ def filter(spectrum, H, P, R, F, Q, threshold_pre = 0.0, threshold_post = 0.0, l
 
     for k in range(1,len(spectrum)):
         log.append_log_line(logfile, f"################### ITERATION {k} ###################")
-        x_pred, P_pred = prediction(F, x_est, P, Q, logfile=logfile)
+        if is_new_note(spectrum_current=spectrum[k], spectrum_prev=spectrum[k-1]):
+            # reset filter
+            x_pred = np.zeros((H.shape[1]))
+            P_pred = P
+        else: 
+            x_pred, P_pred = prediction(F, x_est, P, Q, logfile=logfile)
         z = spectrum[k]
         K, x_est, P, inn, corr = correction(H, P_pred, R, x_pred, z, logfile=logfile)
         # x_est_all[k] = post_processing(x_est, threshhold = threshhold_post)
