@@ -3,6 +3,9 @@ import numpy as np
 import os
 from utils import index_to_notename, notename_to_index
 from viz import plot_spectrogram_comparison4, plot_spectrogram_comparison
+from preprocessing_spectrums import make_binary
+
+
 
 def get_default_matrices(H_path):
     H = np.loadtxt(H_path)
@@ -18,15 +21,14 @@ def get_default_matrices(H_path):
     return H, F, P, Q, R
 
 #H = create_matrix(spectrum.shape[1])
-def benchmark_singlenotes(singlenotes_path="spectrograms/power/singlenotes", H_path="pythonlogs/logH_power.txt"):
-    H, F, P, Q, R = get_default_matrices(H_path)
+def benchmark_singlenotes(singlenotes_path="spectrograms/power/singlenotes"):
 
     correct = 0
     for filename in os.listdir(singlenotes_path):
         if filename.endswith(".txt"):
             spectrum = np.loadtxt(os.path.join(singlenotes_path, filename))
 
-            x_est_all, innseq, corrseq = filter(spectrum, H, P, R, F, Q)
+            x_est_all = single_notes_filter(spectrum)
 
             estimated_note = index_to_notename(np.argmax(np.mean(x_est_all, axis=0)))
             # print(f"{filename}: estimated note: {estimated_note}")
@@ -48,22 +50,35 @@ def viz_spectrum(spectrum_path, post_processing=lambda x: x, H_path="pythonlogs/
 
     plot_spectrogram_comparison4(spectrum, x_est_all, innseq, corrseq, titles=("Original Spectrum", "Reconstructed Spectrum", "Innovation", "Correction"), shared_color_scale=False, log_amplitude=False)
 
-def filter_spectrum_raw(spectrum):
-    H_path="pythonlogs/logH.txt"
+def filter_spectrum_raw(spectrum, H_path="pythonlogs/logH.txt"):
     H, F, P, Q, R = get_default_matrices(H_path=H_path)
 
     x_est_all, innseq, corrseq = filter(spectrum, H, P, R, F, Q)
     return x_est_all
 
+
+def filter_spectrum_binary(spectrum):
+    H_path="pythonlogs/logH.txt"
+    H, F, P, Q, R = get_default_matrices(H_path=H_path)
+    spectrum_binary = make_binary(spectrum)
+
+    x_est_all, innseq, corrseq = filter(spectrum_binary, H, P, R, F, Q)
+    return x_est_all, spectrum_binary
 def filter_spectrum(path, H_path="pythonlogs/logH_power.txt"):
     H, F, P, Q, R = get_default_matrices(H_path=H_path)
 
     spectrum = np.loadtxt(path)
 
     x_est_all, innseq, corrseq = filter(spectrum, H, P, R, F, Q)
+
     return x_est_all, spectrum
 
+def filter_for_notes_only(spectrum):
+    H_path="pythonlogs/H_all_tones.txt"
+    H, F, P, Q, R = get_default_matrices(H_path=H_path)
 
+    x_est_all, innseq, corrseq = filter(spectrum, H, P, R, F, Q)
+    return x_est_all
 
 def post(spectrum, threshold=0.1):
     # set all values below 0.1 to 0
@@ -71,9 +86,17 @@ def post(spectrum, threshold=0.1):
 
     return spectrum
     
+def single_notes_filter(spectrum, H_path="pythonlogs/logH_power_simple.txt"):
+    spectrum = filter_for_notes_only(spectrum)
+    spectrum = filter_for_notes_only(spectrum)
 
+    filtered = filter_spectrum_raw(spectrum, H_path=H_path)
+    
+    return filtered
 if __name__ == "__main__":
-    benchmark_singlenotes(H_path="pythonlogs/logH_power.txt")
+    benchmark_singlenotes()
+
+    
     #exit()
 
     """
@@ -101,9 +124,9 @@ if __name__ == "__main__":
     """
 
     #viz_spectrum("spectrograms/power/singlenotes/h4.txt")    
-    spec_mag = np.loadtxt("spectrograms/magnitude/singlenotes/h4.txt")
-    spec_pow = np.loadtxt("spectrograms/power/singlenotes/h4.txt")
+    #spec_mag = np.loadtxt("spectrograms/magnitude/singlenotes/h4.txt")
+    #spec_pow = np.loadtxt("spectrograms/power/singlenotes/h4.txt")
 
     #plot_spectrogram_comparison(spectrum1=spec_mag, spectrum2=spec_pow)
-    viz_spectrum(spectrum_path="spectrograms/power/singlenotes/f4.txt")
+    #viz_spectrum(spectrum_path="spectrograms/power/singlenotes/f4.txt")
     # todo: model decay in F dependent on frequency bin, so that higher frequencies decay faster than lower frequencies

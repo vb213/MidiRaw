@@ -12,24 +12,6 @@ def expand_spectrum(spectrum, expandwidth=12):
 
 
 
-def create_matrix(size, pattern=[0, 12, 19, 28, 31, 34, 38, 42]):
-    H = np.zeros((size, size))
-
-
-    pattern3 = [-40, -38, -36, -34, -31, -28, -24, -19, -12, 0, 12, 19, 24, 28, 31, 34, 36, 38, 40]
-    pattern2 = [0, 19, 28, 34, 38, 42]
-    pattern4 = [-24, -12, 0, 19, 28, 34, 38]
-    pattern1 = [0, 12, 19, 24, 28, 31]#, 34, 36, 38, 40]
-    for i in range(H.shape[0]):
-        for j in pattern:
-            if 0 <= i + j < H.shape[0]:
-                H[i + j][i] = -0.05
-                H[i][i + j] = 1
-
-                
-
-    return H.T
-
 
 
 def post_processing(x_est, threshhold=0.1):
@@ -88,7 +70,6 @@ def filter(spectrum, H, P, R, F, Q, threshold_pre = 0.0, threshold_post = 0.0, l
     log.clear_logfile(logfile)
     innovation_sequence = np.zeros_like(spectrum)
     correction_sequence = np.zeros((spectrum.shape[0], H.shape[1]))
-
     spectrum[spectrum < threshold_pre] = 0
     # init
     x_pred = np.zeros((H.shape[1]))
