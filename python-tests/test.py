@@ -5,8 +5,9 @@ from viz import plot_spectrogram_comparison
 
 
 
-folder = "spectrograms/power/singlenotes"
-savepath= "results/singlenotes/"
+folder = "spectrograms/power/melodies"
+savepath= "results/melodies/"
+os.makedirs(savepath, exist_ok=True)
 for file in os.listdir(folder):
     if not file.endswith(".txt"):
         continue

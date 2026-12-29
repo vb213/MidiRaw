@@ -3,15 +3,14 @@ from utils import index_to_notename, load_data
 from viz import plot_spectrogram_comparison, plot_spectrogram_comparison4
 import log
 import os
+
+def is_new_note(spectrum_current, spectrum_prev):
+    delta = spectrum_current - spectrum_prev
+    
 def expand_spectrum(spectrum, expandwidth=12):
     spectrum_expanded = np.zeros((spectrum.shape[0], spectrum.shape[1] + expandwidth))
     spectrum_expanded[:, expandwidth:] = spectrum
     return spectrum_expanded
-
-
-
-
-
 
 
 def post_processing(x_est, threshhold=0.1):
